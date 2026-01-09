@@ -309,7 +309,24 @@ const en = {
     character: '',
     mustNotContain: 'Must Not Contain',
     mustNotContainDesc: 'Separate with commas',
-    setSuccess: 'Settings saved successfully'
+    setSuccess: 'Settings saved successfully',
+    // Telegram notification settings
+    telegramNotification: 'Telegram Notification',
+    selectAccount: 'Select Email Account',
+    tgBotToken: 'Bot Token',
+    tgChatId: 'Chat ID',
+    howToCreateBot: 'How to create a bot?',
+    howToGetChatId: 'How to get Chat ID?',
+    tgChatIdPlaceholder: 'Multiple Chat IDs supported, separated by commas',
+    messageSettings: 'Message Display Settings',
+    from: 'Sender',
+    recipient: 'Recipient',
+    sendTestMessage: 'Send Test Message',
+    pleaseSelectAccount: 'Please select an email account first',
+    tgConfigIncomplete: 'Telegram configuration incomplete',
+    testMessageSent: 'Test message sent, please check Telegram',
+    loadFailed: 'Load failed',
+    saveFailed: 'Save failed'
 }
 
 export default en

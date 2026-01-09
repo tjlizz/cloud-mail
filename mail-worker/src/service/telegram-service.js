@@ -13,6 +13,7 @@ import emailTextTemplate from '../template/email-text';
 import emailHtmlTemplate from '../template/email-html';
 import verifyUtils from '../utils/verify-utils';
 import domainUtils from "../utils/domain-uitls";
+import BizError from '../error/biz-error';
 
 const telegramService = {
 
@@ -43,9 +44,17 @@ const telegramService = {
 
 	},
 
-	async sendEmailToBot(c, email) {
+	async sendEmailToBot(c, email, customConfig = null) {
 
-		const { tgBotToken, tgChatId, customDomain, tgMsgTo, tgMsgFrom, tgMsgText } = await settingService.query(c);
+		let tgBotToken, tgChatId, customDomain, tgMsgTo, tgMsgFrom, tgMsgText;
+
+		if (customConfig) {
+			// 使用账号级配置
+			({ tgBotToken, tgChatId, customDomain, tgMsgTo, tgMsgFrom, tgMsgText } = customConfig);
+		} else {
+			// 使用全局配置（现有逻辑）
+			({ tgBotToken, tgChatId, customDomain, tgMsgTo, tgMsgFrom, tgMsgText } = await settingService.query(c));
+		}
 
 		const tgChatIds = tgChatId.split(',');
 
@@ -84,6 +93,27 @@ const telegramService = {
 			}
 		}));
 
+	},
+
+	async sendTestMessage(c, config) {
+		const { tgBotToken, tgChatId } = config;
+		const tgChatIds = tgChatId.split(',');
+
+		await Promise.all(tgChatIds.map(async chatId => {
+			const res = await fetch(`https://api.telegram.org/bot${tgBotToken}/sendMessage`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					chat_id: chatId.trim(),
+					text: '✅ Telegram配置测试成功！\n\nYour Telegram notification is working correctly.'
+				})
+			});
+
+			if (!res.ok) {
+				const error = await res.json();
+				throw new BizError(error.description || `HTTP ${res.status}`);
+			}
+		}));
 	}
 
 }

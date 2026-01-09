@@ -20,3 +20,18 @@ export function accountSetAllReceive(accountId) {
     return http.put('/account/setAllReceive', {accountId})
 }
 
+// 获取账号的Telegram配置
+export function getTelegramConfig(accountId) {
+    return http.get(`/account/${accountId}/telegram`);
+}
+
+// 更新账号的Telegram配置
+export function updateTelegramConfig(accountId, data) {
+    return http.put(`/account/${accountId}/telegram`, data);
+}
+
+// 测试Telegram配置
+export function testTelegramConfig(accountId) {
+    return http.post(`/account/${accountId}/telegram/test`);
+}
+

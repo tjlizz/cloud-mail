@@ -309,6 +309,23 @@ const zh = {
     character: '位',
     mustNotContain: '禁止包含',
     mustNotContainDesc: '输入多个值用,分开',
-    setSuccess: '设置成功'
+    setSuccess: '设置成功',
+    // Telegram通知配置
+    telegramNotification: 'Telegram 通知配置',
+    selectAccount: '选择邮箱账号',
+    tgBotToken: 'Bot Token',
+    tgChatId: 'Chat ID',
+    howToCreateBot: '如何创建机器人？',
+    howToGetChatId: '如何获取 Chat ID？',
+    tgChatIdPlaceholder: '支持多个Chat ID，用逗号分隔',
+    messageSettings: '消息显示设置',
+    from: '发件人',
+    recipient: '收件人',
+    sendTestMessage: '发送测试消息',
+    pleaseSelectAccount: '请先选择一个邮箱账号',
+    tgConfigIncomplete: 'Telegram配置不完整',
+    testMessageSent: '测试消息已发送，请检查Telegram',
+    loadFailed: '加载失败',
+    saveFailed: '保存失败'
 }
 export default zh

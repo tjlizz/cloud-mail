@@ -242,6 +242,23 @@ const accountService = {
 		}
 		await orm(c).update(account).set({ allReceive: accountConst.allReceive.CLOSE }).where(eq(account.userId, userId)).run();
 		await orm(c).update(account).set({ allReceive: accountRow.allReceive ? 0 : 1 }).where(eq(account.accountId, accountId)).run();
+	},
+
+	async updateTelegramConfig(c, accountId, params) {
+		const { tgBotStatus, tgBotToken, tgChatId, tgMsgFrom, tgMsgTo, tgMsgText } = params;
+
+		await orm(c)
+			.update(account)
+			.set({
+				tgBotStatus: tgBotStatus ?? 1,
+				tgBotToken: tgBotToken || '',
+				tgChatId: tgChatId || '',
+				tgMsgFrom: tgMsgFrom || 'only-name',
+				tgMsgTo: tgMsgTo || 'show',
+				tgMsgText: tgMsgText || 'hide'
+			})
+			.where(eq(account.accountId, accountId))
+			.run();
 	}
 };
 

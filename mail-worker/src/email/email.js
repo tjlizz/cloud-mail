@@ -26,7 +26,8 @@ export async function email(message, env, ctx) {
 			ruleEmail,
 			ruleType,
 			r2Domain,
-			noRecipient
+			noRecipient,
+			customDomain
 		} = await settingService.query({ env });
 
 		if (receive === settingConst.receive.CLOSE) {
@@ -173,7 +174,27 @@ export async function email(message, env, ctx) {
 
 		}
 
-		//转发到TG
+		//转发到TG - 账号级配置（用户自己的）
+		if (account &&
+			account.tgBotStatus === settingConst.tgBotStatus.OPEN &&
+			account.tgBotToken &&
+			account.tgChatId) {
+
+			await telegramService.sendEmailToBot(
+				{ env },
+				emailRow,
+				{
+					tgBotToken: account.tgBotToken,
+					tgChatId: account.tgChatId,
+					tgMsgFrom: account.tgMsgFrom || 'only-name',
+					tgMsgTo: account.tgMsgTo || 'show',
+					tgMsgText: account.tgMsgText || 'hide',
+					customDomain: customDomain
+				}
+			);
+		}
+
+		//转发到TG - 全局配置（管理员的，独立执行）
 		if (tgBotStatus === settingConst.tgBotStatus.OPEN && tgChatId) {
 			await telegramService.sendEmailToBot({ env }, emailRow)
 		}

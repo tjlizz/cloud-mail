@@ -30,6 +30,141 @@
         </div>
       </div>
     </div>
+
+    <!-- Telegram通知配置 -->
+    <div class="container" style="margin-top: 20px;">
+      <div class="title">{{ $t('telegramNotification') }}</div>
+
+      <!-- 账号选择器 -->
+      <div class="item">
+        <div>{{ $t('selectAccount') }}</div>
+        <div>
+          <el-select v-model="selectedAccountId" @change="loadTelegramConfig" style="width: 100%;">
+            <el-option
+              v-for="acc in accountList"
+              :key="acc.accountId"
+              :label="acc.email"
+              :value="acc.accountId"
+            />
+          </el-select>
+        </div>
+      </div>
+
+      <!-- TG配置表单 -->
+      <div v-if="selectedAccountId" class="tg-config-section">
+        <!-- Bot Token -->
+        <div class="item">
+          <div>{{ $t('tgBotToken') }}</div>
+          <div style="width: 100%;">
+            <el-input
+              v-model="telegramConfig.tgBotToken"
+              placeholder="1234567890:ABCdefGHIjklMNOpqrsTUVwxyz"
+              type="password"
+              show-password
+            />
+            <el-link
+              type="primary"
+              href="https://t.me/BotFather"
+              target="_blank"
+              style="margin-top: 5px; font-size: 12px;"
+            >
+              {{ $t('howToCreateBot') }}
+            </el-link>
+          </div>
+        </div>
+
+        <!-- Chat ID -->
+        <div class="item">
+          <div>{{ $t('tgChatId') }}</div>
+          <div style="width: 100%;">
+            <el-input
+              v-model="telegramConfig.tgChatId"
+              :placeholder="$t('tgChatIdPlaceholder')"
+            />
+            <el-link
+              type="primary"
+              href="https://t.me/userinfobot"
+              target="_blank"
+              style="margin-top: 5px; font-size: 12px;"
+            >
+              {{ $t('howToGetChatId') }}
+            </el-link>
+          </div>
+        </div>
+
+        <!-- 消息显示设置 -->
+        <div class="item">
+          <div>{{ $t('messageSettings') }}</div>
+          <div class="tg-msg-options">
+            <div class="tg-msg-row">
+              <span class="tg-msg-label">{{ $t('from') }}</span>
+              <el-select v-model="telegramConfig.tgMsgFrom" style="flex: 1;">
+                <el-option :label="$t('show')" value="show" />
+                <el-option :label="$t('hide')" value="hide" />
+                <el-option :label="$t('onlyName')" value="only-name" />
+              </el-select>
+            </div>
+
+            <div class="tg-msg-row">
+              <span class="tg-msg-label">{{ $t('recipient') }}</span>
+              <el-select v-model="telegramConfig.tgMsgTo" style="flex: 1;">
+                <el-option :label="$t('show')" value="show" />
+                <el-option :label="$t('hide')" value="hide" />
+              </el-select>
+            </div>
+
+            <div class="tg-msg-row">
+              <span class="tg-msg-label">{{ $t('emailText') }}</span>
+              <el-select v-model="telegramConfig.tgMsgText" style="flex: 1;">
+                <el-option :label="$t('show')" value="show" />
+                <el-option :label="$t('hide')" value="hide" />
+              </el-select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 启用状态 -->
+        <div class="item">
+          <div>{{ $t('status') }}</div>
+          <div>
+            <el-switch
+              v-model="telegramConfig.tgBotStatus"
+              :active-value="0"
+              :inactive-value="1"
+            />
+          </div>
+        </div>
+
+        <!-- 操作按钮 -->
+        <div class="item">
+          <div></div>
+          <div style="display: flex; gap: 10px;">
+            <el-button
+              type="primary"
+              :loading="saveLoading"
+              @click="saveTelegramConfig"
+            >
+              {{ $t('save') }}
+            </el-button>
+            <el-button
+              :loading="testLoading"
+              @click="testTgConfig"
+            >
+              {{ $t('sendTestMessage') }}
+            </el-button>
+          </div>
+        </div>
+      </div>
+
+      <el-alert
+        v-if="!selectedAccountId"
+        :title="$t('pleaseSelectAccount')"
+        type="info"
+        :closable="false"
+        style="margin-top: 10px;"
+      />
+    </div>
+
     <div class="del-email" v-perm="'my:delete'">
       <div class="title">{{$t('deleteUser')}}</div>
       <div style="color: var(--regular-text-color);">
@@ -49,11 +184,11 @@
   </div>
 </template>
 <script setup>
-import {reactive, ref, defineOptions} from 'vue'
+import {reactive, ref, defineOptions, onMounted} from 'vue'
 import {resetPassword, userDelete} from "@/request/my.js";
 import {useUserStore} from "@/store/user.js";
 import router from "@/router/index.js";
-import {accountSetName} from "@/request/account.js";
+import {accountSetName, getTelegramConfig, updateTelegramConfig, testTelegramConfig} from "@/request/account.js";
 import {useAccountStore} from "@/store/account.js";
 import {useI18n} from "vue-i18n";
 
@@ -63,6 +198,21 @@ const userStore = useUserStore();
 const setPwdLoading = ref(false)
 const setNameShow = ref(false)
 const accountName = ref(null)
+
+// Telegram配置相关
+const selectedAccountId = ref(null);
+const accountList = ref([]);
+const saveLoading = ref(false);
+const testLoading = ref(false);
+
+const telegramConfig = reactive({
+  tgBotStatus: 1,
+  tgBotToken: '',
+  tgChatId: '',
+  tgMsgFrom: 'only-name',
+  tgMsgTo: 'show',
+  tgMsgText: 'hide'
+});
 
 defineOptions({
   name: 'setting'
@@ -178,6 +328,60 @@ function submitPwd() {
 
 }
 
+// 加载TG配置
+async function loadTelegramConfig() {
+  if (!selectedAccountId.value) return;
+
+  try {
+    const res = await getTelegramConfig(selectedAccountId.value);
+    Object.assign(telegramConfig, res.data);
+  } catch (e) {
+    ElMessage.error(t('loadFailed'));
+  }
+}
+
+// 保存TG配置
+async function saveTelegramConfig() {
+  saveLoading.value = true;
+
+  try {
+    await updateTelegramConfig(selectedAccountId.value, telegramConfig);
+    ElMessage.success(t('saveSuccessMsg'));
+  } catch (e) {
+    ElMessage.error(e.message || t('saveFailed'));
+  } finally {
+    saveLoading.value = false;
+  }
+}
+
+// 测试TG配置
+async function testTgConfig() {
+  if (!telegramConfig.tgBotToken || !telegramConfig.tgChatId) {
+    ElMessage.warning(t('tgConfigIncomplete'));
+    return;
+  }
+
+  testLoading.value = true;
+
+  try {
+    await testTelegramConfig(selectedAccountId.value);
+    ElMessage.success(t('testMessageSent'));
+  } catch (e) {
+    ElMessage.error(e.message || t('saveFailed'));
+  } finally {
+    testLoading.value = false;
+  }
+}
+
+// 初始化 - 加载账号列表
+onMounted(async () => {
+  if (userStore.user.account) {
+    selectedAccountId.value = userStore.user.account.accountId;
+    accountList.value = [userStore.user.account];
+    await loadTelegramConfig();
+  }
+});
+
 </script>
 <style scoped lang="scss">
 .box {
@@ -254,6 +458,29 @@ function submitPwd() {
     display: flex;
     flex-direction: column;
     gap: 20px;
+  }
+
+  .tg-config-section {
+    margin-top: 15px;
+  }
+
+  .tg-msg-options {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .tg-msg-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .tg-msg-label {
+    min-width: 80px;
+    font-size: 14px;
+    color: var(--regular-text-color);
   }
 }
 </style>
